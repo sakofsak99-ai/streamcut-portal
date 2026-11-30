@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.rich-flow.online http://localhost:8787; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>STREAMCUT AI · Личный кабинет</title>
+  <link rel="stylesheet" href="./app.css?v=120">
+  <script src="./config.js?v=120" defer></script>
+  <script src="./app.js?v=120" defer></script>
+</head>
+<body>
+  <main>
+    <header class="brand"><span aria-hidden="true">▮▯▮</span><strong>STREAMCUT <em>AI</em></strong></header>
+
+    <p id="loading" role="status">Проверяем сеанс…</p>
+
+    <section id="login" class="card narrow" hidden>
+      <h1>Вход в кабинет</h1>
+      <p>Введи персональный код, который выдал администратор.</p>
+      <form id="login-form">
+        <label for="access-code">Код доступа</label>
+        <input id="access-code" type="password" required maxlength="96" autocomplete="off"
+               autocapitalize="none" spellcheck="false" enterkeyhint="go">
+        <button type="submit" class="primary">Войти</button>
+      </form>
+    </section>
+
+    <section id="account" hidden>
+      <div class="heading">
+        <div><p class="muted">Личный кабинет</p><h1 id="account-label"></h1></div>
+        <button id="logout" type="button">Выйти</button>
+      </div>
+      <section id="member" class="admin-grid" hidden>
+        <div>
+          <section class="card">
+            <h2>Устройство</h2>
+            <p id="device-state"></p>
+            <div class="actions">
+              <button id="device-pair" type="button" class="primary" hidden>Подключить телефон</button>
+              <button id="device-unlink" type="button" hidden>Отвязать телефон</button>
+            </div>
+            <div id="pairing-code" hidden>
+              <label for="pairing-value">Код привязки действует 10 минут</label>
+              <input id="pairing-value" readonly>
+              <p>Вставь код в локальном интерфейсе телефона в разделе «Настройки → Связь с веб-кабинетом».</p>
+            </div>
+          </section>
+          <section class="card">
+            <h2>Каналы Twitch</h2>
+            <form id="channels-form">
+              <label for="channel">Ник или ссылка на канал</label>
+              <input id="channel" required maxlength="256" placeholder="strogo">
+              <button type="submit">Отслеживать канал</button>
+            </form>
+            <div id="channels"></div>
+          </section>
+        </div>
+        <section class="card">
+          <h2>Очередь</h2>
+          <form id="jobs-form">
+            <label for="job-url">Ссылка на запись Twitch или видео YouTube</label>
+            <input id="job-url" type="url" required maxlength="2048">
+            <button type="submit" class="primary">Добавить в очередь</button>
+          </form>
+          <div id="jobs"></div>
+        </section>
+      </section>
+      <section id="admin" class="admin-grid" hidden>
+        <div>
+          <form id="issue-form" class="card">
+            <h2>Выдать код</h2>
+            <label for="label">Имя для кабинета</label>
+            <input id="label" type="text" maxlength="80" placeholder="Например, Артём" required>
+            <label for="days">Срок действия, дней</label>
+            <input id="days" type="number" min="1" max="365" step="1" value="30" required>
+            <button type="submit" class="primary">Создать код</button>
+          </form>
+          <section id="issued" class="card" hidden>
+            <h2 id="issued-heading">Код создан</h2>
+            <label for="issued-code">Скопируй и передай владельцу кабинета</label>
+            <input id="issued-code" readonly aria-describedby="issued-help" autocomplete="off">
+            <p id="issued-help">Код показывается один раз.</p>
+            <button id="copy" type="button">Скопировать код</button>
+          </section>
+        </div>
+        <section class="card">
+          <h2>Доступы</h2>
+          <div id="accounts"></div>
+        </section>
+      </section>
+    </section>
+
+    <p id="status" role="status" aria-live="polite" hidden></p>
+  </main>
+</body>
+</html>
