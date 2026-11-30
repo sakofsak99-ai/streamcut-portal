@@ -29,10 +29,19 @@ async function api(path, body) {
 }
 
 function showLogin() {
+    memberEpoch++;
+    memberSignature = "";
     element("loading").hidden = true;
     element("login").hidden = false;
     element("account").hidden = true;
     element("admin").hidden = true;
+    element("member").hidden = true;
+    clearPairing();
+    element("device-state").textContent = "";
+    element("device-pair").hidden = true;
+    element("device-unlink").hidden = true;
+    element("channels").replaceChildren();
+    element("jobs").replaceChildren();
     element("accounts").replaceChildren();
     clearCode();
 }
@@ -43,12 +52,15 @@ function clearCode() {
 }
 
 async function showAccount(user) {
+    memberEpoch++;
     element("loading").hidden = true;
     element("login").hidden = true;
     element("account").hidden = false;
     element("account-label").textContent = user.label;
     element("admin").hidden = user.role !== "admin";
+    element("member").hidden = user.role !== "member";
     if (user.role === "admin") await refreshAccounts();
+    else await refreshMember();
 }
 
 async function busy(control, action) {
@@ -121,6 +133,122 @@ async function refreshAccounts() {
     }
     element("accounts").replaceChildren(...rows);
 }
+
+const jobLabels = {
+    queued: "В очереди", running: "В работе", paused: "На паузе",
+    done: "Готово", error: "Ошибка", cancelled: "Отменено", detached: "Телефон отвязан",
+};
+const stageLabels = {
+    metadata: "Метаданные", live_capture: "Запись эфира", download: "Загрузка", assembling: "Сборка записи",
+    scan: "Анализ", analysis: "Анализ", refine: "Анализ", rank: "Оценка", export: "Экспорт",
+};
+const active = new Set(["queued", "running", "paused"]);
+let memberSignature = "";
+let memberEpoch = 0;
+
+function clearPairing() {
+    element("pairing-code").hidden = true;
+    element("pairing-value").value = "";
+}
+
+function infoRow(title, description, action = null) {
+    const row = document.createElement("article");
+    row.className = "account-row";
+    const heading = document.createElement("strong");
+    const status = document.createElement("p");
+    heading.textContent = title;
+    status.textContent = description;
+    row.append(heading, status);
+    if (action) row.append(action);
+    return row;
+}
+
+async function refreshMember() {
+    const epoch = memberEpoch;
+    const data = await api("portal/state");
+    if (epoch !== memberEpoch || element("member").hidden) return;
+    const { device, channels, watches, jobs } = data;
+    const signature = JSON.stringify(data);
+    if (signature === memberSignature) return;
+    memberSignature = signature;
+    element("device-state").textContent = device ? device.label + (device.online ? " · онлайн" : " · офлайн") : "Телефон ещё не подключён.";
+    element("device-pair").hidden = !!device;
+    element("device-unlink").hidden = !device;
+    if (device) clearPairing();
+    const watched = new Map(watches.map((item) => [item.channel, item]));
+    element("channels").replaceChildren(...channels.map((channel) => {
+        const item = watched.get(channel);
+        const status = ({ live: "В эфире", offline: "Не в эфире", error: "Ошибка проверки" })[item?.status] || "Ожидает проверки";
+        const detail = [status, jobLabels[item?.job_status], stageLabels[item?.stage],
+            Number.isInteger(item?.clips) ? "Клипов: " + item.clips : ""].filter(Boolean).join(" · ");
+        return infoRow(channel, detail, control("Убрать", async () => {
+            await api("portal/channels", { action: "remove", channel });
+            await refreshMember();
+        }));
+    }));
+    element("jobs").replaceChildren(...jobs.map((job) => {
+        const message = [job.cancel_requested && active.has(job.status) ? "Запрошена отмена" : jobLabels[job.status],
+            active.has(job.status) && stageLabels[job.stage],
+            active.has(job.status) && typeof job.progress === "number" ? Math.round(job.progress * 100) + "%" : "",
+            Number.isInteger(job.clips) ? "Клипов: " + job.clips : ""].filter(Boolean).join(" · ");
+        const cancel = active.has(job.status) && !job.cancel_requested ? control("Отменить", async () => {
+            await api("portal/cancel", { id: job.id });
+            await refreshMember();
+        }) : null;
+        return infoRow(job.url, message, cancel);
+    }));
+}
+
+element("device-pair").addEventListener("click", (event) => busy(event.currentTarget, async () => {
+    const epoch = memberEpoch;
+    const data = await api("portal/pair", {});
+    if (epoch !== memberEpoch || element("member").hidden) return;
+    element("pairing-value").value = data.code;
+    element("pairing-code").hidden = false;
+    element("pairing-value").focus();
+    element("pairing-value").select();
+}));
+
+element("device-unlink").addEventListener("click", (event) => busy(event.currentTarget, async () => {
+    if (!confirm("Отвязать телефон от этого кабинета?")) return;
+    await api("portal/unlink", {});
+    clearPairing();
+    await refreshMember();
+}));
+
+element("channels-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    busy(event.submitter, async () => {
+        const field = element("channel");
+        await api("portal/channels", { action: "add", channel: field.value });
+        field.value = "";
+        await refreshMember();
+    });
+});
+
+element("jobs-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    busy(event.submitter, async () => {
+        const field = element("job-url");
+        await api("portal/jobs", { url: field.value });
+        field.value = "";
+        await refreshMember();
+    });
+});
+
+let polling = false;
+setInterval(async () => {
+    if (polling || element("member").hidden || document.hidden) return;
+    polling = true;
+    const epoch = memberEpoch;
+    try {
+        await refreshMember();
+    } catch (error) {
+        if (error.status === 401 && epoch === memberEpoch) showLogin();
+    } finally {
+        polling = false;
+    }
+}, 12000);
 
 element("login-form").addEventListener("submit", (event) => {
     event.preventDefault();
