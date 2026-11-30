@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https: http://localhost:8787; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.rich-flow.online http://localhost:8787; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="dark">
   <meta name="referrer" content="no-referrer">
   <title>STREAMCUT AI · Личный кабинет</title>
-  <link rel="stylesheet" href="./app.css">
-  <script src="./config.js" defer></script>
-  <script src="./app.js" defer></script>
+  <link rel="stylesheet" href="./app.css?v=120">
+  <script src="./config.js?v=120" defer></script>
+  <script src="./app.js?v=120" defer></script>
 </head>
 <body>
   <main>
@@ -33,6 +33,41 @@
         <div><p class="muted">Личный кабинет</p><h1 id="account-label"></h1></div>
         <button id="logout" type="button">Выйти</button>
       </div>
+      <section id="member" class="admin-grid" hidden>
+        <div>
+          <section class="card">
+            <h2>Устройство</h2>
+            <p id="device-state"></p>
+            <div class="actions">
+              <button id="device-pair" type="button" class="primary" hidden>Подключить телефон</button>
+              <button id="device-unlink" type="button" hidden>Отвязать телефон</button>
+            </div>
+            <div id="pairing-code" hidden>
+              <label for="pairing-value">Код привязки действует 10 минут</label>
+              <input id="pairing-value" readonly>
+              <p>Вставь код в локальном интерфейсе телефона в разделе «Настройки → Связь с веб-кабинетом».</p>
+            </div>
+          </section>
+          <section class="card">
+            <h2>Каналы Twitch</h2>
+            <form id="channels-form">
+              <label for="channel">Ник или ссылка на канал</label>
+              <input id="channel" required maxlength="256" placeholder="strogo">
+              <button type="submit">Отслеживать канал</button>
+            </form>
+            <div id="channels"></div>
+          </section>
+        </div>
+        <section class="card">
+          <h2>Очередь</h2>
+          <form id="jobs-form">
+            <label for="job-url">Ссылка на запись Twitch или видео YouTube</label>
+            <input id="job-url" type="url" required maxlength="2048">
+            <button type="submit" class="primary">Добавить в очередь</button>
+          </form>
+          <div id="jobs"></div>
+        </section>
+      </section>
       <section id="admin" class="admin-grid" hidden>
         <div>
           <form id="issue-form" class="card">
