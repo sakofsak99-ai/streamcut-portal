@@ -46,3 +46,7 @@ button:disabled { opacity: .6; cursor: wait; }
   .narrow { margin-top: 8vh; }
   .admin-grid { grid-template-columns: 1fr; }
 }
+
+#member .card + .card { margin-top: 16px; }
+#member .actions, #member #channels, #member #jobs, #pairing-code { margin-top: 14px; }
+#pairing-code input { margin: 8px 0; }
